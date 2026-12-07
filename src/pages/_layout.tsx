@@ -1,7 +1,7 @@
-import { Paper, ThemeProvider } from '@mui/material'
+import { Button, Paper, ThemeProvider } from '@mui/material'
 import dayjs from 'dayjs'
 import relativeTime from 'dayjs/plugin/relativeTime'
-import { useCallback, useEffect, useMemo } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Outlet, useNavigate } from 'react-router'
 
 import { BaseErrorBoundary } from '@/components/base'
@@ -16,6 +16,7 @@ import {
 import { useI18n } from '@/hooks/use-i18n'
 import { useVerge } from '@/hooks/use-verge'
 import { useWindowDecorations } from '@/hooks/use-window'
+import { LiteShell } from '@/lite/lite-shell'
 import { useEventBus } from '@/services/bus'
 import { handleNoticeMessage } from '@/services/notice-handlers'
 import { useThemeMode } from '@/services/states'
@@ -33,6 +34,7 @@ import 'dayjs/locale/zh-cn'
 dayjs.extend(relativeTime)
 
 const OS = getSystem()
+const LITE_MODE_STORAGE_KEY = 'clash-verge-lite-mode'
 
 const Layout = () => {
   const mode = useThemeMode()
@@ -45,6 +47,21 @@ const Layout = () => {
   const navigate = useNavigate()
   const themeReady = useMemo(() => Boolean(theme), [theme])
   const { decorated } = useWindowDecorations()
+
+  const [isLiteMode, setIsLiteMode] = useState(() => {
+    try {
+      return localStorage.getItem(LITE_MODE_STORAGE_KEY) !== 'false'
+    } catch {
+      return true
+    }
+  })
+
+  const setLiteMode = useCallback((next: boolean) => {
+    setIsLiteMode(next)
+    try {
+      localStorage.setItem(LITE_MODE_STORAGE_KEY, String(next))
+    } catch {}
+  }, [])
 
   const customTitlebar = useMemo(
     () =>
@@ -142,18 +159,44 @@ const Layout = () => {
         {/* Custom titlebar - rendered only when decorated is false, memoized for performance */}
         {customTitlebar}
 
-        <div className="layout-content">
-          <LayoutSidebar isDark={isDark} isCollapsed={navCollapsed} />
-
-          <div className="layout-content__right">
-            <div className="the-bar"></div>
-            <div className="the-content">
-              <BaseErrorBoundary>
-                <Outlet />
-              </BaseErrorBoundary>
-            </div>
+        {isLiteMode ? (
+          <div className="layout-content" style={{ flexDirection: 'column' }}>
+            <BaseErrorBoundary>
+              <LiteShell onSwitchToClassic={() => setLiteMode(false)} />
+            </BaseErrorBoundary>
           </div>
-        </div>
+        ) : (
+          <div className="layout-content">
+            <LayoutSidebar isDark={isDark} isCollapsed={navCollapsed} />
+
+            <div className="layout-content__right">
+              <div className="the-bar"></div>
+              <div className="the-content">
+                <BaseErrorBoundary>
+                  <Outlet />
+                </BaseErrorBoundary>
+              </div>
+            </div>
+
+            <Button
+              size="small"
+              variant="contained"
+              onClick={() => setLiteMode(true)}
+              sx={{
+                position: 'fixed',
+                right: 16,
+                bottom: 16,
+                zIndex: 1200,
+                borderRadius: 5,
+                textTransform: 'none',
+                fontWeight: 600,
+                boxShadow: 3,
+              }}
+            >
+              返回极简界面
+            </Button>
+          </div>
+        )}
       </Paper>
     </ThemeProvider>
   )

@@ -1,0 +1,83 @@
+name: Build Windows Lite (.exe)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - dev
+    paths:
+      - 'src/**'
+      - 'src-tauri/**'
+      - 'package.json'
+      - '.github/workflows/build-windows.yml'
+
+env:
+  CARGO_INCREMENTAL: 0
+  RUST_BACKTRACE: short
+  HUSKY: 0
+
+concurrency:
+  group: 'build-windows-${{ github.ref }}'
+  cancel-in-progress: true
+
+jobs:
+  build-windows:
+    name: Build Windows x64 Installer
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install Rust Stable
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: '1.100.1'
+          targets: x86_64-pc-windows-msvc
+
+      - name: Rust Cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          prefix-key: 'v1-win-lite'
+          workspaces: |
+            . -> target
+          cache-all-crates: true
+          cache-workspace-crates: true
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6.1.1
+        with:
+          run_install: false
+
+      - name: Install Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '26.14.0'
+          cache: 'pnpm'
+
+      - name: Install dependencies & fetch Mihomo sidecar
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run prebuild x86_64-pc-windows-msvc
+
+      - name: Build Windows NSIS installer (.exe)
+        env:
+          NODE_OPTIONS: '--max-old-space-size=4096'
+        shell: bash
+        run: |
+          cat > tauri.windows-lite.conf.json << 'EOF'
+          {
+            "bundle": {
+              "createUpdaterArtifacts": false
+            }
+          }
+          EOF
+          pnpm tauri build --target x86_64-pc-windows-msvc --bundles nsis --config tauri.windows-lite.conf.json
+
+      - name: Upload Windows Installer Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: Clash-Verge-Lite-Windows-x64
+          archive: false
+          path: target/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe
+          if-no-files-found: error
+          retention-days: 30
