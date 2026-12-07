@@ -8,6 +8,7 @@ on:
     paths:
       - 'src/**'
       - 'src-tauri/**'
+      - 'scripts/**'
       - 'package.json'
       - '.github/workflows/build-windows.yml'
 
