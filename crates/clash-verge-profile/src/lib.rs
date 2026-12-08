@@ -77,6 +77,9 @@ pub struct PrfOption {
     pub danger_accept_invalid_certs: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub allow_auto_update: Option<bool>,
+    /// Monthly traffic reset day of month (1-31)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reset_day: Option<u8>,
     pub merge: Option<String>,
     pub script: Option<String>,
     pub rules: Option<String>,
@@ -101,6 +104,7 @@ impl PrfOption {
                 patch_opt_field!(result, b_ref, proxies);
                 patch_opt_field!(result, b_ref, groups);
                 patch_opt_field!(result, b_ref, timeout_seconds);
+                patch_opt_field!(result, b_ref, reset_day);
                 Some(result)
             }
             (Some(a_ref), None) => Some(a_ref.clone()),

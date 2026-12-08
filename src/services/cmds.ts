@@ -86,6 +86,10 @@ export async function updateProfile(index: string, option?: IProfileOption) {
   return commands.updateProfile(index, option ?? null)
 }
 
+export async function refreshProfileUserinfo(index: string) {
+  return commands.refreshProfileUserinfo(index)
+}
+
 export async function deleteProfile(index: string) {
   return commands.deleteProfile(index)
 }

@@ -153,6 +153,19 @@ pub async fn update_profile(index: std::string::String, option: Option<PrfOption
 
 #[tauri::command]
 #[specta::specta]
+pub async fn refresh_profile_userinfo(index: std::string::String) -> CmdResult<Option<crate::config::PrfExtra>> {
+    let index: String = index.into();
+    match feat::refresh_profile_userinfo(&index).await {
+        Ok(extra) => Ok(extra),
+        Err(e) => {
+            logging!(error, Type::Cmd, "refresh profile userinfo failed: {e:#}");
+            Err(coded_error("PROFILE_USERINFO_REFRESH_FAILED", e))
+        }
+    }
+}
+
+#[tauri::command]
+#[specta::specta]
 pub async fn delete_profile(index: std::string::String) -> CmdResult {
     let index: String = index.into();
     let profile_write_guard = PROFILE_WRITE_LOCK.lock().await;

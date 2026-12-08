@@ -1,6 +1,7 @@
 use crate::{
     config::{
-        Config, PrfOption, download_subscription, prepare_remote_refresh, profiles::save_remote_refresh,
+        Config, PrfExtra, PrfOption, download_subscription, fetch_subscription_userinfo, prepare_remote_refresh,
+        profiles::{save_profile_userinfo, save_remote_refresh},
         subscription_proxy,
     },
     core::{
@@ -191,4 +192,58 @@ pub async fn update_profile(uid: &str, option: Option<&PrfOption>, is_manual_tri
     }
 
     Ok(())
+}
+
+/// Lightweight refresh: fetches only `Subscription-Userinfo` response header and updates `extra`
+/// without rewriting the profile YAML file or reloading the Mihomo core.
+pub async fn refresh_profile_userinfo(uid: &str) -> Result<Option<PrfExtra>> {
+    let (url, profile_options) = {
+        let profiles = Config::profiles().await;
+        let profiles = profiles.latest_arc();
+        let item = profiles.get_item(uid)?;
+        if item.itype.as_deref() != Some("remote") {
+            bail!("not a remote profile");
+        }
+        let url = item
+            .url
+            .clone()
+            .ok_or_else(|| anyhow::anyhow!("failed to get the profile item url"))?;
+        (url, item.option.clone())
+    };
+
+    let url_ref = url.as_str();
+    let options = profile_options.as_ref();
+    let configured_proxy = subscription_proxy(options);
+
+    #[derive(Clone, Copy)]
+    enum Strategy {
+        Configured,
+        Clash,
+        System,
+    }
+
+    let (_, extra) = clash_verge_task::retry::try_strategies(
+        Strategy::Configured,
+        [Strategy::Clash, Strategy::System],
+        |strategy| async move {
+            let proxy = match strategy {
+                Strategy::Configured => configured_proxy,
+                Strategy::Clash => ProxyType::Localhost,
+                Strategy::System => ProxyType::System,
+            };
+            fetch_subscription_userinfo(url_ref, options, proxy).await
+        },
+    )
+    .await
+    .map_err(|err| anyhow::anyhow!("{}", mask_err(&err.to_string())))?;
+
+    if let Some(extra) = extra {
+        save_profile_userinfo(uid, &url, extra).await?;
+        announce(Refresh::Profiles);
+        logging!(info, Type::Config, "[轻量刷新] 已更新订阅流量信息，未重载内核: uid={uid}");
+    } else {
+        logging!(info, Type::Config, "[轻量刷新] 响应头中未包含 Subscription-Userinfo: uid={uid}");
+    }
+
+    Ok(extra)
 }

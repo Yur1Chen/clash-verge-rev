@@ -24,19 +24,8 @@ pub struct SubscriptionUsage {
     pub expire: u64,
 }
 
-pub fn decode_subscription<'a>(
-    url: &Url,
-    headers: &HeaderMap,
-    body: &'a str,
-) -> Result<SubscriptionDocument<'a>, SubscriptionError> {
-    let body = body.trim_start_matches('\u{feff}');
-    let yaml = serde_yaml_ng::from_str::<Mapping>(body).map_err(SubscriptionError::InvalidYaml)?;
-
-    if !yaml.contains_key("proxies") && !yaml.contains_key("proxy-providers") {
-        return Err(SubscriptionError::MissingProviders);
-    }
-
-    let usage = headers.iter().find_map(|(name, value)| {
+pub fn parse_subscription_usage(headers: &HeaderMap) -> Option<SubscriptionUsage> {
+    headers.iter().find_map(|(name, value)| {
         let prefix = name.as_str().strip_suffix("subscription-userinfo")?;
         if !prefix.is_empty() && !prefix.ends_with('-') {
             return None;
@@ -49,7 +38,22 @@ pub fn decode_subscription<'a>(
             total: find_field(value, "total", |field| field.parse().ok()).unwrap_or(0),
             expire: find_field(value, "expire", |field| field.parse().ok()).unwrap_or(0),
         })
-    });
+    })
+}
+
+pub fn decode_subscription<'a>(
+    url: &Url,
+    headers: &HeaderMap,
+    body: &'a str,
+) -> Result<SubscriptionDocument<'a>, SubscriptionError> {
+    let body = body.trim_start_matches('\u{feff}');
+    let yaml = serde_yaml_ng::from_str::<Mapping>(body).map_err(SubscriptionError::InvalidYaml)?;
+
+    if !yaml.contains_key("proxies") && !yaml.contains_key("proxy-providers") {
+        return Err(SubscriptionError::MissingProviders);
+    }
+
+    let usage = parse_subscription_usage(headers);
     let update_interval_minutes = headers.get("profile-update-interval").and_then(|value| {
         let hours = value.to_str().ok()?.parse::<u64>().ok()?;
         hours.checked_mul(60)

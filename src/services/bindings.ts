@@ -149,6 +149,8 @@ export const commands = {
     __TAURI_INVOKE<null>('reorder_profile', { activeId, overId }),
   updateProfile: (index: string, option: PrfOption_Deserialize | null) =>
     __TAURI_INVOKE<null>('update_profile', { index, option }),
+  refreshProfileUserinfo: (index: string) =>
+    __TAURI_INVOKE<PrfExtra | null>('refresh_profile_userinfo', { index }),
   deleteProfile: (index: string) =>
     __TAURI_INVOKE<null>('delete_profile', { index }),
   readProfileFile: (index: string) =>
@@ -748,6 +750,8 @@ export type PrfOption_Deserialize = {
   /**  default is `false` */
   danger_accept_invalid_certs?: boolean | null
   allow_auto_update?: boolean | null
+  /**  Monthly traffic reset day of month (1-31) */
+  reset_day?: number | null
   merge?: string | null
   script?: string | null
   rules?: string | null
@@ -768,6 +772,8 @@ export type PrfOption_Serialize = {
   /**  default is `false` */
   danger_accept_invalid_certs?: boolean
   allow_auto_update?: boolean
+  /**  Monthly traffic reset day of month (1-31) */
+  reset_day?: number
   merge: string | null
   script: string | null
   rules: string | null

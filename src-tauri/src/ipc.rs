@@ -77,6 +77,7 @@ pub fn builder() -> tauri_specta::Builder<tauri::Wry> {
             cmd::import_profile,
             cmd::reorder_profile,
             cmd::update_profile,
+            cmd::refresh_profile_userinfo,
             cmd::delete_profile,
             cmd::read_profile_file,
             cmd::save_profile_file,

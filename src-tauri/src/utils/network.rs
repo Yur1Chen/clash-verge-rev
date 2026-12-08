@@ -284,6 +284,123 @@ impl NetworkManager {
         self.build_client(proxy_url, headers, accept_invalid_certs, timeout_secs, tls_root_mode)
     }
 
+    /// Caps the HEAD/GET pair at the configured timeout instead of applying it to each request.
+    async fn fetch_headers_with_tls_mode(
+        &self,
+        url: &str,
+        proxy_type: ProxyType,
+        timeout_secs: Option<u64>,
+        user_agent: Option<String>,
+        accept_invalid_certs: bool,
+        tls_root_mode: TlsRootMode,
+    ) -> Result<(StatusCode, HeaderMap)> {
+        let request = self.fetch_headers_once(
+            url,
+            proxy_type,
+            timeout_secs,
+            user_agent,
+            accept_invalid_certs,
+            tls_root_mode,
+        );
+        match timeout_secs {
+            Some(secs) => tokio::time::timeout(Duration::from_secs(secs), request)
+                .await
+                .map_err(|_| anyhow::anyhow!("request timed out after {secs}s"))?,
+            None => request.await,
+        }
+    }
+
+    async fn fetch_headers_once(
+        &self,
+        url: &str,
+        proxy_type: ProxyType,
+        timeout_secs: Option<u64>,
+        user_agent: Option<String>,
+        accept_invalid_certs: bool,
+        tls_root_mode: TlsRootMode,
+    ) -> Result<(StatusCode, HeaderMap)> {
+        let mut parsed = Url::parse(url)?;
+        let mut extra_headers = HeaderMap::new();
+
+        if !parsed.username().is_empty() {
+            let username = percent_encoding::percent_decode_str(parsed.username())
+                .decode_utf8_lossy()
+                .into_owned();
+            let password = percent_encoding::percent_decode_str(parsed.password().unwrap_or_default())
+                .decode_utf8_lossy()
+                .into_owned();
+            let auth_str = format!("{}:{}", username, password);
+            let encoded = general_purpose::STANDARD.encode(auth_str);
+            extra_headers.insert("Authorization", HeaderValue::from_str(&format!("Basic {}", encoded))?);
+        }
+
+        parsed.set_username("").ok();
+        parsed.set_password(None).ok();
+
+        let client = self
+            .create_request_with_tls_mode(
+                proxy_type,
+                timeout_secs,
+                user_agent,
+                accept_invalid_certs,
+                tls_root_mode,
+            )
+            .await?;
+
+        let mut head_req = client.head(parsed.clone());
+        for (key, value) in extra_headers.iter() {
+            head_req = head_req.header(key, value);
+        }
+        if let Ok(resp) = head_req.send().await {
+            let status = resp.status();
+            let headers = resp.headers().to_owned();
+            if status.is_success() && clash_verge_subscription::parse_subscription_usage(&headers).is_some() {
+                return Ok((status, headers));
+            }
+        }
+
+        let mut get_req = client.get(parsed);
+        for (key, value) in extra_headers.iter() {
+            get_req = get_req.header(key, value);
+        }
+        let response = match get_req.send().await {
+            Ok(resp) => resp,
+            Err(e) => {
+                return Err(Self::context_reqwest_error(e, "Request failed"));
+            }
+        };
+
+        let status = response.status();
+        let headers = response.headers().to_owned();
+        drop(response);
+        Ok((status, headers))
+    }
+
+    pub async fn fetch_headers(
+        &self,
+        url: &str,
+        proxy_type: ProxyType,
+        timeout_secs: Option<u64>,
+        user_agent: Option<String>,
+        accept_invalid_certs: bool,
+    ) -> Result<(StatusCode, HeaderMap)> {
+        Self::request_with_static_webpki_fallback(!accept_invalid_certs, |tls_root_mode| {
+            let user_agent = user_agent.clone();
+            async move {
+                self.fetch_headers_with_tls_mode(
+                    url,
+                    proxy_type,
+                    timeout_secs,
+                    user_agent,
+                    accept_invalid_certs,
+                    tls_root_mode,
+                )
+                .await
+            }
+        })
+        .await
+    }
+
     pub async fn get(
         &self,
         url: &str,

@@ -9,7 +9,7 @@ use crate::{
     },
 };
 use anyhow::{Context as _, Result, bail};
-use clash_verge_subscription::decode_subscription;
+use clash_verge_subscription::{decode_subscription, parse_subscription_usage};
 use std::time::Duration;
 use tokio::fs;
 use tristr::alias::String;
@@ -210,6 +210,33 @@ pub(crate) async fn download_subscription(
         url,
         extra,
     })
+}
+
+pub(crate) async fn fetch_subscription_userinfo(
+    url: &str,
+    option: Option<&PrfOption>,
+    proxy: ProxyType,
+) -> Result<Option<PrfExtra>> {
+    let accept_invalid_certs = option.is_some_and(|o| o.danger_accept_invalid_certs.unwrap_or(false));
+    let user_agent = option.and_then(|o| o.user_agent.clone());
+    let timeout = option.and_then(|o| o.timeout_seconds).unwrap_or(20);
+    let url = fix_dirty_url(url)?;
+
+    let (status_code, headers) = NetworkManager::new()
+        .fetch_headers(url.as_str(), proxy, Some(timeout), user_agent, accept_invalid_certs)
+        .await
+        .context("failed to fetch subscription headers")?;
+
+    if !status_code.is_success() {
+        bail!("failed to fetch subscription headers with status {status_code}")
+    }
+
+    Ok(parse_subscription_usage(&headers).map(|usage| PrfExtra {
+        upload: usage.upload,
+        download: usage.download,
+        total: usage.total,
+        expire: usage.expire,
+    }))
 }
 
 pub(crate) async fn prepare_remote_refresh(

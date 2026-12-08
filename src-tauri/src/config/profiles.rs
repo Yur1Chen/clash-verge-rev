@@ -289,6 +289,20 @@ pub(crate) async fn save_committed_profiles() -> Result<()> {
     with_profiles_edit(|profiles| async move { save_profiles(&profiles).await.map(|_| profiles) }).await
 }
 
+pub(crate) async fn save_profile_userinfo(uid: &str, url: &str, extra: super::PrfExtra) -> Result<()> {
+    with_profiles_edit(|mut profiles| async move {
+        let profile = profiles.get_item_mut(uid)?;
+        anyhow::ensure!(
+            profile.itype.as_deref() == Some("remote") && profile.url.as_deref() == Some(url),
+            "profile source changed during userinfo refresh"
+        );
+        profile.extra = Some(extra);
+        save_profiles(&profiles).await?;
+        Ok(profiles)
+    })
+    .await
+}
+
 pub(crate) async fn save_remote_refresh(uid: &str, url: &str, refresh: RemoteProfileRefresh) -> Result<()> {
     with_profiles_edit(|mut profiles| async move {
         let profile = profiles.get_item_mut(uid)?;

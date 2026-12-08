@@ -11,6 +11,8 @@ import {
   Divider,
   Drawer,
   IconButton,
+  MenuItem,
+  Select,
   Switch,
   Typography,
   useTheme,
@@ -27,12 +29,16 @@ interface LiteSettingsDrawerProps {
   open: boolean
   onClose: () => void
   onSwitchToClassic: () => void
+  userinfoRefreshInterval?: number
+  onChangeUserinfoRefreshInterval?: (minutes: number) => void
 }
 
 export const LiteSettingsDrawer = ({
   open,
   onClose,
   onSwitchToClassic,
+  userinfoRefreshInterval = 30,
+  onChangeUserinfoRefreshInterval,
 }: LiteSettingsDrawerProps) => {
   const theme = useTheme()
   const isDark = theme.palette.mode === 'dark'
@@ -170,6 +176,34 @@ export const LiteSettingsDrawer = ({
               onChange={(_, checked) => void handleToggleAllowLan(checked)}
             />
           </Box>
+
+          {onChangeUserinfoRefreshInterval && (
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pt: 0.5 }}>
+              <Box>
+                <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                  流量轻量自动刷新
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  仅拉取响应头，不重载内核
+                </Typography>
+              </Box>
+              <Select
+                size="small"
+                value={userinfoRefreshInterval}
+                onChange={(e) => {
+                  const val = Number(e.target.value)
+                  onChangeUserinfoRefreshInterval(val)
+                  showNotice.success(val > 0 ? `已设为每 ${val} 分钟静默刷新流量` : '已关闭流量自动刷新')
+                }}
+                sx={{ fontSize: 12, height: 30, borderRadius: 2, minWidth: 96 }}
+              >
+                <MenuItem value={0} sx={{ fontSize: 12 }}>关闭</MenuItem>
+                <MenuItem value={15} sx={{ fontSize: 12 }}>15 分钟</MenuItem>
+                <MenuItem value={30} sx={{ fontSize: 12 }}>30 分钟</MenuItem>
+                <MenuItem value={60} sx={{ fontSize: 12 }}>60 分钟</MenuItem>
+              </Select>
+            </Box>
+          )}
 
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pt: 0.5 }}>
             <Typography variant="body2" sx={{ fontWeight: 600 }}>
