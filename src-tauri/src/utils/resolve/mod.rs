@@ -55,6 +55,7 @@ async fn resolve_setup() {
 
     // Migrate before windows or timers can change the loaded config.
     logging_error!(Type::Setup, init::migrate_short_update_intervals().await);
+    logging_error!(Type::Setup, init::migrate_disable_auto_update_check().await);
 
     #[cfg(target_os = "macos")]
     resolve_dock_show().await;

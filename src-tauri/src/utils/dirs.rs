@@ -23,6 +23,8 @@ pub static VERGE_CONFIG: &str = "verge.yaml";
 pub static PROFILE_YAML: &str = "profiles.yaml";
 /// Marks that the one-shot raise of too-short auto-update intervals has already run.
 pub static UPDATE_INTERVAL_MIGRATED: &str = ".update-interval-migrated";
+/// Marks that the Lite build has disabled automatic app update checks once.
+pub static LITE_AUTO_UPDATE_DISABLED: &str = ".lite-auto-update-disabled";
 
 /// Uses the same platform data resolver as Tauri, including before its handle exists.
 pub fn app_home_dir() -> Result<PathBuf> {
@@ -112,6 +114,10 @@ pub fn profiles_path() -> Result<PathBuf> {
 
 pub fn update_interval_migrated_path() -> Result<PathBuf> {
     Ok(app_home_dir()?.join(UPDATE_INTERVAL_MIGRATED))
+}
+
+pub fn lite_auto_update_disabled_path() -> Result<PathBuf> {
+    Ok(app_home_dir()?.join(LITE_AUTO_UPDATE_DISABLED))
 }
 
 #[cfg(target_os = "macos")]

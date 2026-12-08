@@ -251,6 +251,44 @@ async fn migrate_legacy_macos_service_logs(log_dir: &Path) -> Result<()> {
     Ok(())
 }
 
+/// Lite build: disable automatic app update checks once for existing installs.
+///
+/// Fresh installs already default `auto_check_update` to `false`. A profile that was
+/// created before this change may have persisted `true`, which would let the updater
+/// replace the Lite build with an upstream release.
+pub async fn migrate_disable_auto_update_check() -> Result<()> {
+    let marker = dirs::lite_auto_update_disabled_path()?;
+    if fs::try_exists(&marker).await? {
+        return Ok(());
+    }
+
+    // `IVerge::new` falls back to the template when the file cannot be parsed. Never
+    // turn that fallback into a save, or a broken `verge.yaml` would be overwritten.
+    let verge_path = dirs::verge_path()?;
+    if fs::try_exists(&verge_path).await?
+        && let Err(err) = help::read_yaml::<IVerge>(&verge_path).await
+    {
+        logging!(
+            warn,
+            Type::Setup,
+            "Skipping update-check migration: failed to read verge config: {err:#}"
+        );
+        return Ok(());
+    }
+
+    let verge = Config::verge().await;
+    if verge.latest_arc().auto_check_update != Some(false) {
+        verge.edit_draft(|draft| {
+            draft.auto_check_update = Some(false);
+        });
+        verge.apply();
+        verge.data_arc().save_file().await?;
+    }
+
+    fs::write(&marker, b"").await?;
+    Ok(())
+}
+
 /// Once per install; the marker is written even when no interval needed raising.
 pub async fn migrate_short_update_intervals() -> Result<()> {
     let marker = dirs::update_interval_migrated_path()?;
