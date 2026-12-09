@@ -62,6 +62,10 @@ const MODES = [
   { key: 'direct', label: '直连' },
 ] as const
 
+const TUN_ON_GRADIENT = 'linear-gradient(180deg, #F98F39 0%, #EC6115 100%)'
+const TUN_ON_GRADIENT_HOVER =
+  'linear-gradient(180deg, #F07A1F 0%, #D9540B 100%)'
+
 interface LiteShellProps {
   onSwitchToClassic: () => void
 }
@@ -360,7 +364,7 @@ export const LiteShell = ({ onSwitchToClassic }: LiteShellProps) => {
               <Button
                 size="small"
                 variant={tunEnabled ? 'contained' : 'outlined'}
-                color={tunEnabled ? 'primary' : 'inherit'}
+                color="inherit"
                 disableElevation
                 onClick={() => void handleToggleTun()}
                 sx={{
@@ -369,8 +373,12 @@ export const LiteShell = ({ onSwitchToClassic }: LiteShellProps) => {
                   py: 0.7,
                   fontWeight: 600,
                   textTransform: 'none',
-                  borderColor: borderSubtle,
+                  borderColor: tunEnabled ? 'transparent' : borderSubtle,
                   color: tunEnabled ? '#fff' : 'text.secondary',
+                  ...(tunEnabled && {
+                    background: TUN_ON_GRADIENT,
+                    '&:hover': { background: TUN_ON_GRADIENT_HOVER },
+                  }),
                 }}
               >
                 TUN {tunEnabled ? '开' : '关'}
