@@ -1,4 +1,5 @@
 import {
+  CheckCircleRounded,
   RefreshRounded,
   SearchRounded,
   SortRounded,
@@ -30,7 +31,7 @@ import {
   type ProxyGroupView,
 } from '@/types/proxy-view'
 
-import { detectNodeRegion, type RegionInfo } from './region-utils'
+import { detectNodeRegion, stripRegionFlags, type RegionInfo } from './region-utils'
 
 interface LiteProxiesProps {
   mode: string
@@ -486,6 +487,7 @@ export const LiteProxies = ({ mode }: LiteProxiesProps) => {
             filteredItems.map((item) => {
               const isSelected = activeGroup.now === item.name
               const delayInfo = getDelayDisplay(item.delay)
+              const displayName = stripRegionFlags(item.name)
               return (
                 <Box
                   key={`${item.member.kind}-${item.name}`}
@@ -494,7 +496,9 @@ export const LiteProxies = ({ mode }: LiteProxiesProps) => {
                     select(activeGroup.name, item.name, activeGroup.fixed)
                   }}
                   sx={{
-                    p: 1.4,
+                    px: 1.5,
+                    py: 1.05,
+                    minHeight: 44,
                     borderRadius: 2.5,
                     border: '1px solid',
                     borderColor: isSelected
@@ -507,55 +511,92 @@ export const LiteProxies = ({ mode }: LiteProxiesProps) => {
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-                    gap: 1.5,
+                    gap: 1.25,
                     transition: 'all 0.14s ease',
                     '&:hover': {
                       borderColor: theme.palette.primary.main,
                     },
                   }}
                 >
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, minWidth: 0 }}>
-                    <Typography component="span" sx={{ fontSize: 18, lineHeight: 1 }}>
+                  <Box
+                    sx={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 1,
+                      minWidth: 0,
+                      flex: 1,
+                    }}
+                  >
+                    <Typography component="span" sx={{ fontSize: 16, lineHeight: 1, flexShrink: 0 }}>
                       {item.region.flag}
                     </Typography>
-                    <Box sx={{ minWidth: 0 }}>
+                    <Typography
+                      variant="body2"
+                      title={item.name}
+                      sx={{
+                        fontWeight: isSelected ? 600 : 500,
+                        minWidth: 0,
+                      }}
+                      color={isSelected ? 'primary.main' : 'text.primary'}
+                      noWrap
+                    >
+                      {displayName}
+                    </Typography>
+                    {item.isGroup && (
                       <Typography
-                        variant="body2"
-                        sx={{ fontWeight: isSelected ? 700 : 500 }}
-                        color="text.primary"
-                        noWrap
-                      >
-                        {item.name}
-                      </Typography>
-                      <Typography
+                        component="span"
                         variant="caption"
-                        color={isSelected ? 'primary.main' : 'text.secondary'}
-                        sx={{ fontWeight: isSelected ? 600 : 400 }}
+                        sx={{
+                          px: 0.75,
+                          py: 0.15,
+                          borderRadius: 1,
+                          bgcolor: isDark ? 'rgba(255,255,255,0.07)' : 'rgba(15,23,42,0.06)',
+                          color: 'text.secondary',
+                          fontSize: 11,
+                          lineHeight: 1.3,
+                          flexShrink: 0,
+                        }}
                       >
-                        {isSelected ? '当前生效' : item.region.label}
+                        策略
                       </Typography>
-                    </Box>
+                    )}
                   </Box>
-                  {!item.isGroup && (
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexShrink: 0 }}>
-                      <Box
-                        sx={{
-                          width: 7,
-                          height: 7,
-                          borderRadius: '50%',
-                          bgcolor: delayInfo.dot,
-                        }}
-                      />
-                      <Typography
-                        variant="caption"
-                        sx={{
-                          fontWeight: 600,
-                          fontVariantNumeric: 'tabular-nums',
-                          color: delayInfo.color,
-                        }}
-                      >
-                        {delayInfo.text}
-                      </Typography>
+                  {(!item.isGroup || isSelected) && (
+                    <Box
+                      sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 1,
+                        flexShrink: 0,
+                      }}
+                    >
+                      {!item.isGroup && (
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.65 }}>
+                          <Box
+                            sx={{
+                              width: 6,
+                              height: 6,
+                              borderRadius: '50%',
+                              bgcolor: delayInfo.dot,
+                            }}
+                          />
+                          <Typography
+                            variant="caption"
+                            sx={{
+                              fontWeight: 600,
+                              fontVariantNumeric: 'tabular-nums',
+                              color: delayInfo.color,
+                            }}
+                          >
+                            {delayInfo.text}
+                          </Typography>
+                        </Box>
+                      )}
+                      {isSelected && (
+                        <CheckCircleRounded
+                          sx={{ fontSize: 16, color: 'primary.main', flexShrink: 0 }}
+                        />
+                      )}
                     </Box>
                   )}
                 </Box>

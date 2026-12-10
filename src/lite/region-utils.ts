@@ -129,3 +129,11 @@ export function detectNodeRegion(name: string): RegionInfo {
   }
   return OTHER_REGION
 }
+
+export function stripRegionFlags(name: string): string {
+  const cleaned = name
+    .replace(/[\u{1F1E6}-\u{1F1FF}]{2}/gu, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim()
+  return cleaned || name.trim()
+}
