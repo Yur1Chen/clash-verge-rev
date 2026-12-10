@@ -84,10 +84,16 @@ const REGION_RULES: Array<{
     pattern: /🇳🇱|荷兰|荷蘭|阿姆斯特丹|netherlands|amsterdam|\bnl\b/i,
   },
   {
+    key: 'ID',
+    label: '印度尼西亚',
+    flag: '🇮🇩',
+    pattern: /🇮🇩|印度尼西亚|印尼|雅加达|indonesia|\bid\b/i,
+  },
+  {
     key: 'IN',
     label: '印度',
     flag: '🇮🇳',
-    pattern: /🇮🇳|印度|孟买|india|mumbai|\bin\b/i,
+    pattern: /🇮🇳|印度(?!尼西亚)|孟买|india|mumbai|\bin\b/i,
   },
   {
     key: 'MY',
